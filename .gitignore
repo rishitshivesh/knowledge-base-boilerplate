@@ -8,3 +8,6 @@ state/*
 *.key
 __pycache__/
 .venv/
+
+node_modules/
+coverage/

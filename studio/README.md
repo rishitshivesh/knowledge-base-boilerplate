@@ -1,17 +1,17 @@
 # Knowledge Studio
 
-Run from the repository root with Python 3.11+:
+Run from the repository root with Node.js 22+ (npm install first):
 
-    python3 studio.py
-    python3 studio.py web
-    python3 studio.py doctor
-    python3 studio.py status
-    python3 studio.py prompt --mode incremental
-    python3 studio.py validate
+    node studio.js
+    node studio.js web
+    node studio.js doctor
+    node studio.js status
+    node studio.js prompt --mode incremental
+    node studio.js validate
 
 The browser opens at http://127.0.0.1:8765 (use --port to override).
-No npm install, frontend build, CDN or cloud service is needed. The web studio
-requires its local Python server; opening index.html directly does not work.
+Run npm install once before launching. No frontend build, CDN or cloud service is needed. The web studio
+requires its local Node.js server; opening index.html directly does not work.
 
 The UI saves subject information and per-device source settings in ignored
 local/profile.json and local/sources.json. Do not enter credentials. Confirm
@@ -29,7 +29,7 @@ and live tool inventories must be discovered by the agent itself.
 Collection controls generate a copyable agent prompt, not a running agent
 process. Paste it into an authorized agent session in the repository. Refresh
 the Studio to browse approved JSON records. Validation runs the existing
-schema script. Install requirements.txt if needed. No automatic Git push,
+schema validator using Ajv. Run npm install first. No automatic Git push,
 live ingestion stream, attachment viewer or approval signing is implemented.
 The server binds to loopback, validates host and POST origin, and requires a
 session token on API requests. It is a single-user local tool, not intended

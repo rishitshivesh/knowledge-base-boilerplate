@@ -7,7 +7,7 @@ A reusable, agent-driven, evidence-first personal professional knowledge reposit
 2. Edit `config/profile.json` with verified subject aliases. Do not commit private email aliases unless approved; use local config instead.
 3. Copy `config/sources.example.json` to `local/sources.json`, configure one device's allowed sources and destination. Keep secrets in an approved credential manager. Use separate office/personal boundaries.
 4. Open repository in your coding agent and instruct it: `Read AGENTS.md and all referenced instructions. Execute an authorized collection run, starting with source discovery and coverage planning. Do not push without approval.` Agents that do not auto-read AGENTS.md must be explicitly instructed to read it.
-5. Review generated records and run `python3 scripts/validate.py`; install the optional `jsonschema` dependency using an approved environment (`pip install -r requirements.txt`). Review diff and organizational security checks before committing/pushing.
+5. Review generated records and run `npm run validate` after installing dependencies with `npm install` in an approved environment. Review diff and organizational security checks before committing/pushing.
 6. On another authorized device clone only the approved shared repository; configure its own local sources, then repeat. Stable IDs support deduplication; use separate branches for concurrent runs and review merge conflicts. Never sync restricted raw data between trust boundaries.
 
 ## Record conventions
@@ -17,4 +17,4 @@ Shared records are approved summaries/evidence, not wholesale internal archives.
 
 ## Interactive Knowledge Studio
 
-Run `python3 studio.py` for the terminal menu or `python3 studio.py web` for the local browser application. Python 3.11+ recommended. See [Studio documentation](studio/README.md). The UI is optional; the repository remains agent-first.
+Run `npm install` once, then `node studio.js` for the terminal menu or `node studio.js web` for the local browser application. Node.js 22+ recommended. See [Studio documentation](studio/README.md). The UI is optional; the repository remains agent-first.

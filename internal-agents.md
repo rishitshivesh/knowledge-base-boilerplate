@@ -12,13 +12,13 @@ Turn this repository into a portable, person-agnostic, local-first knowledge wor
 
 1. Inspect the current branch, tracked files, git status, recent history and actual implementation. Preserve user edits. Verify all previously advertised files and functionality exist.
 2. Read every existing source file. Identify syntax errors, runtime defects, UI mismatches, security gaps, unsafe assumptions and missing functionality. Record reproducible findings with file/line references, severity and impact in an engineering report.
-3. Use Python 3.11+ in an isolated environment. Install requirements only with user permission. Run the validator, compile Python, check JavaScript syntax if Node is available, and launch the actual local application on an available loopback port. Test the browser via Playwright or equivalent if available. If a tool is unavailable, document the exact limitation rather than claiming success.
+3. Use Node.js 22+ and npm. Install dependencies only with user permission and retain the generated lockfile. Run the validator, node --check on JavaScript entrypoints, npm test, and launch the actual local application on an available loopback port. Test the browser via Playwright or equivalent if available. If a tool is unavailable, document the exact limitation rather than claiming success.
 4. Establish automated regression tests before changing behavior. Run focused tests after each fix, then the whole suite. Do not rely on screenshots or code review alone.
 5. Prioritize P0 security/data-loss/runtime blockers, then P1 core workflows, then P2 polish and optional capabilities. Maintain a concise implementation checklist with status and evidence. No real employer integrations or data collection during testing.
 
 ## Architecture and implementation principles
 
-- Keep CLI and browser Studio as two clients of the same Python application core. Separate configuration, domain models, discovery, validation, ingestion contracts, persistence, run management and presentation. Avoid duplicating validation or business logic in JS.
+- Keep CLI and browser Studio as two clients of the same Node.js application core. Separate configuration, domain models, discovery, validation, ingestion contracts, persistence, run management and presentation. Avoid duplicating validation or business logic in JS.
 - Keep startup dependency-light, offline-capable, cross-platform (macOS, Windows, Linux). Prefer standard library where practical. Add dependencies only when they solve a concrete need; pin compatible versions and document installation.
 - No secrets, private aliases, internal URLs, real source artifacts, personal records, session tokens or logs in Git, test fixtures, diagnostics, browser console or screenshots. Use synthetic fixtures only. Keep device settings, checkpoints, run logs and staging ignored. Verify ignored paths with git check-ignore.
 - Make configuration versioned, validated, migratable, atomic and concurrency-safe. Preserve unknown fields or migrate explicitly. Handle partial writes, corrupted files and concurrent sessions without silent loss. Do not overwrite shared profile with local identity. Do not auto-push.
@@ -77,7 +77,7 @@ Create a tests/ directory with synthetic, deterministic fixtures and temporary w
 | Git | Temporary synthetic repo, author aliases, merge/cherry-pick, shallow history, dirty tree preservation, no auto-push, ignored local files |
 | Runs | Dry-run, pause/cancel/retry, worker failure, crash recovery, atomic merge, partial completion, redacted logs, no fake success |
 
-Use unit tests for domain behavior, integration tests for local API and persistence, and end-to-end tests for actual UI workflows. Use unittest or pytest consistently; select one and document it. Use temporary directories and ephemeral ports. Mock external connectors and subprocesses except where testing a controlled synthetic executable/repo. Tests must not require network, real credentials or real data. Add optional manually authorized integration tests separately, disabled by default. Include accessibility and visual checks at desktop/mobile sizes; do not claim visual verification if browser automation is unavailable.
+Use unit tests for domain behavior, integration tests for local API and persistence, and end-to-end tests for actual UI workflows. Use the built-in node:test and node:assert/strict consistently; run npm test. Use temporary directories and ephemeral ports. Mock external connectors and subprocesses except where testing a controlled synthetic executable/repo. Tests must not require network, real credentials or real data. Add optional manually authorized integration tests separately, disabled by default. Include accessibility and visual checks at desktop/mobile sizes; do not claim visual verification if browser automation is unavailable.
 
 ## Definition of done
 
@@ -97,13 +97,17 @@ The goal is a dependable product, not a polished screenshot of a configuration f
 
 ## Mandatory Biome commit gate
 
-Biome is the repository formatter and linter for supported frontend and configuration files. Install development dependencies with `npm install` (with permission), retain the lockfile, and use the local Biome executable via package scripts. Node/npm is development-only; do not make it a runtime prerequisite for Studio.
+Biome is the repository formatter and linter for supported frontend and configuration files. Install development dependencies with `npm install` (with permission), retain the lockfile, and use the local Biome executable via package scripts. Node.js is the sole application runtime. Biome is a development dependency only.
 
 Before **every commit**, including fixes, tests and documentation-only commits:
 
 1. Run `npm run biome:fix` (equivalent to `biome check --write .`).
 2. Review the resulting diff and resolve remaining lint errors without disabling rules merely to pass. Do not apply unsafe fixes automatically.
-3. Run `npm run biome:check`; it must exit successfully. Run relevant Python and application tests separately; Biome does not validate Python.
+3. Run `npm run biome:check`; it must exit successfully. Run npm test and npm run validate separately; Biome is not a substitute for runtime tests.
 4. Stage intended changes, including relevant formatting fixes, and only then commit. Preserve unrelated user edits and never stage private knowledge, local configuration or runtime state.
 
 No commit may bypass the Biome gate. If dependencies or tooling are unavailable, report the blocker and stop before committing. Re-run the gate for each subsequent commit. Add automated pre-commit/CI enforcement only as explicitly authorized; the agent must follow this rule regardless of hook availability.
+
+## Node-only runtime migration
+
+The primary runtime is Node.js 22+ with native ES modules. Do not restore Python, pip, virtualenv or a second application server. Keep CLI and web clients on lib/workspace.js, lib/discovery.js, lib/validate.js and lib/server.js; use native Node APIs, Ajv for JSON Schema 2020-12, and the TOML parser for MCP configuration. Run npm install, npm test, npm run validate, npm run biome:fix and npm run biome:check; commit the generated package-lock.json. Verify API parity and existing local JSON migration without touching real user data. Test browser startup with npm run web -- --no-open --port 0. Audit all remaining migration defects before building additional features.
