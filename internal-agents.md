@@ -94,3 +94,16 @@ Use unit tests for domain behavior, integration tests for local API and persiste
 Start by auditing and testing the existing implementation. Fix P0 issues first. Then implement the highest-value P1 tasks in small vertical slices, covering backend, CLI/web UI, tests and documentation together. Use parallel agents for independent audit/test/UI/adapter work when available, with isolated worktrees or nonoverlapping files; one coordinator integrates and runs the final suite. If parallel agents are unavailable, proceed sequentially. Do not waste tokens on repetitive summaries. Make concrete changes, run actual tests, and return a concise report with changed files, commands, results, blockers and next priorities. Never claim to have executed tools or tests you did not run.
 
 The goal is a dependable product, not a polished screenshot of a configuration form.
+
+## Mandatory Biome commit gate
+
+Biome is the repository formatter and linter for supported frontend and configuration files. Install development dependencies with `npm install` (with permission), retain the lockfile, and use the local Biome executable via package scripts. Node/npm is development-only; do not make it a runtime prerequisite for Studio.
+
+Before **every commit**, including fixes, tests and documentation-only commits:
+
+1. Run `npm run biome:fix` (equivalent to `biome check --write .`).
+2. Review the resulting diff and resolve remaining lint errors without disabling rules merely to pass. Do not apply unsafe fixes automatically.
+3. Run `npm run biome:check`; it must exit successfully. Run relevant Python and application tests separately; Biome does not validate Python.
+4. Stage intended changes, including relevant formatting fixes, and only then commit. Preserve unrelated user edits and never stage private knowledge, local configuration or runtime state.
+
+No commit may bypass the Biome gate. If dependencies or tooling are unavailable, report the blocker and stop before committing. Re-run the gate for each subsequent commit. Add automated pre-commit/CI enforcement only as explicitly authorized; the agent must follow this rule regardless of hook availability.
