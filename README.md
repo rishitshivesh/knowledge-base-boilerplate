@@ -14,3 +14,7 @@ A reusable, agent-driven, evidence-first personal professional knowledge reposit
 One JSON object per file, named `<id>.json`. All records contain `id`, `kind`, `title`, `summary`, `classification`, `publication`, `provenance`, `created_at`, `updated_at`, `relations`, `attributes`. See schemas/record.schema.json. Use `attributes` for source-specific normalized details; avoid unstructured raw dumps. Evidence IDs referenced in relations must exist in the approved repository. External source references are approved opaque identifiers, not necessarily URLs. Each provenance entry describes source type, source object ID, observation date and evidence basis. All timestamps UTC. File names and stable IDs should not expose sensitive source identities.
 
 Shared records are approved summaries/evidence, not wholesale internal archives. Separate approved internal raw storage can retain richer records when authorized. Example config is inert and contains no credentials. The validator checks structure, ID uniqueness, references and publication flags, not substantive consent or confidentiality. No connectors are bundled or executed automatically. Initial ingestion is delegated to your agent using available tools; it may need to implement source-specific adapters.
+
+## Interactive Knowledge Studio
+
+Run `python3 studio.py` for the terminal menu or `python3 studio.py web` for the local browser application. Python 3.11+ recommended. See [Studio documentation](studio/README.md). The UI is optional; the repository remains agent-first.
