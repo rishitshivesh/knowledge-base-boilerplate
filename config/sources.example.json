@@ -1,0 +1,9 @@
+{
+  "device_alias": "configure-me", "boundary": "unconfigured", "destination": "", "destination_approved": false,
+  "sources": [
+    {"id":"ado-1","type":"azure-devops","enabled":false,"organization":"","projects":[],"saved_query_ids":[],"wiql":[],"identity_aliases":[],"include":["fields","revisions","comments","relations","attachment_metadata"],"allow_attachment_contents":false},
+    {"id":"git-1","type":"git","enabled":false,"repositories":[],"identity_aliases":[],"allowed_refs":[],"allow_fetch":false,"include_pull_requests":true},
+    {"id":"docs-1","type":"documents","enabled":false,"paths":[],"include":["resume","presentation","speaker_notes","technical_document"]},
+    {"id":"public-1","type":"public-profile","enabled":false,"urls":[]}
+  ], "authorization_notes":"", "start_date":null, "auto_push":false
+}

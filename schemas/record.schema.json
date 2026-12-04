@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "kind",
+    "title",
+    "summary",
+    "classification",
+    "publication",
+    "provenance",
+    "created_at",
+    "updated_at",
+    "relations",
+    "attributes"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(evidence|activity|entity|insight)-[a-f0-9]{64}$"
+    },
+    "kind": {
+      "enum": [
+        "evidence",
+        "activity",
+        "entity",
+        "insight"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "classification": {
+      "enum": [
+        "public",
+        "personal-private"
+      ]
+    },
+    "publication": {
+      "type": "object",
+      "required": [
+        "approved",
+        "destination",
+        "approval_reference"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "const": true
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approval_reference": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "source_type",
+          "source_id",
+          "observed_at",
+          "basis"
+        ],
+        "properties": {
+          "source_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "basis": {
+            "enum": [
+              "observed",
+              "self-reported",
+              "inferred"
+            ]
+          }
+        }
+      }
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "target_id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "attributes": {
+      "type": "object"
+    }
+  }
+}
