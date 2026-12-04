@@ -21,12 +21,7 @@
       "pattern": "^(evidence|activity|entity|insight)-[a-f0-9]{64}$"
     },
     "kind": {
-      "enum": [
-        "evidence",
-        "activity",
-        "entity",
-        "insight"
-      ]
+      "enum": ["evidence", "activity", "entity", "insight"]
     },
     "title": {
       "type": "string",
@@ -37,18 +32,11 @@
       "minLength": 1
     },
     "classification": {
-      "enum": [
-        "public",
-        "personal-private"
-      ]
+      "enum": ["public", "personal-private"]
     },
     "publication": {
       "type": "object",
-      "required": [
-        "approved",
-        "destination",
-        "approval_reference"
-      ],
+      "required": ["approved", "destination", "approval_reference"],
       "additionalProperties": false,
       "properties": {
         "approved": {
@@ -69,12 +57,7 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": [
-          "source_type",
-          "source_id",
-          "observed_at",
-          "basis"
-        ],
+        "required": ["source_type", "source_id", "observed_at", "basis"],
         "properties": {
           "source_type": {
             "type": "string",
@@ -89,13 +72,10 @@
             "format": "date-time"
           },
           "basis": {
-            "enum": [
-              "observed",
-              "self-reported",
-              "inferred"
-            ]
+            "enum": ["observed", "self-reported", "inferred"]
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     "created_at": {
@@ -110,19 +90,18 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": [
-          "type",
-          "target_id"
-        ],
+        "required": ["type", "target_id"],
         "properties": {
           "type": {
             "type": "string",
             "minLength": 1
           },
           "target_id": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(evidence|activity|entity|insight)-[a-f0-9]{64}$"
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     "attributes": {

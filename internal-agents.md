@@ -38,21 +38,27 @@ Turn this repository into a portable, person-agnostic, local-first knowledge wor
 ## P1: complete the core experience
 
 ### Onboarding and configuration
+
 Implement a guided wizard with progress, back/next, save/resume, skip optional steps, review, reset with confirmation and accessible validation. Support subject identity, historical aliases, roles/employers, multiple devices, explicit trust boundaries, source authorization, approved destination and collection time range. Keep personal details local unless independently approved. Support importing/exporting sanitized configuration, with clear preview and no secrets.
 
 ### Source library
+
 Provide reusable typed forms for Azure DevOps, Git repositories and PRs, local documents/resumes/PPTX/PDF, public profiles, Jira, Notion/wiki, Drive/SharePoint, email/chat/calendar, CI/CD and metrics. Support multiple instances, edit/duplicate/disable/delete, explicit scoped queries/paths, date windows, per-source status and validation. Distinguish not configured, configured, unavailable, authenticated, authorized, collecting, partial, complete and failed; derive status from real evidence. Generic source forms must clearly indicate when no executable adapter exists.
 
 ### Connection manager
+
 Detect installed CLI tools and MCP configuration locations for Claude Code, Codex, Cursor, VS Code/Copilot and supported clients across operating systems. Make supported paths extensible and allow user-selected config files. Distinguish discovery of config metadata from live MCP tool enumeration. Add opt-in connection testing only through supported, authorized client/adapter interfaces. Never launch arbitrary commands or access credentials without approval. Provide remediation for missing tools, invalid config, unavailable authentication and permission failures.
 
 ### Collection orchestration
+
 Introduce a run model (planned, awaiting approval, running, paused, cancelled, partially complete, failed, complete). Start with a dry-run plan and explicit source scope. Support historical backfill, incremental, resume and enrichment modes. Add adapter capability contracts, synthetic/mock adapters, per-source progress, structured redacted logs, cancellation, retry and crash recovery. Preserve checkpoints only after durable writes. Multiple workers must use isolated staging; merge through one coordinator. Direct agent invocation must be explicit, opt-in, allowlisted and separately tested, never an arbitrary shell command. If agent CLI support is absent, retain the copyable prompt handoff and show the limitation.
 
 ### Knowledge and approvals
+
 Add searchable/filterable record browsing, pagination, evidence and relationship navigation, source coverage, missing evidence, conflicts, revision history and run reports. Provide record-level review and approval workflow bound to a destination; UI approval is not a substitute for actual employer/owner authorization. Do not publish restricted material. Add reviewed Git diff and synchronization planning; no automatic commits or pushes. Support subject correction and revocation without silently erasing history.
 
 ### Interface quality
+
 Design a coherent, premium local workspace: responsive navigation, accessible semantic HTML, keyboard navigation, focus states, consistent typography and spacing, empty/loading/error/success states, dark/light themes if appropriate. Avoid decorative complexity. Provide rich terminal forms and equivalent noninteractive commands with helpful exit codes, sensible defaults and machine-readable output. The CLI should launch the web Studio and work without it for common workflows. Respect terminal capabilities; do not assume color or interactive stdin.
 
 ## P2: extensibility and downstream intelligence
@@ -63,19 +69,19 @@ After P0/P1 are verified, add approved source-specific ingestion adapters, relat
 
 Create a tests/ directory with synthetic, deterministic fixtures and temporary workspaces. Never run tests against the user's real home directory, source configuration or remote repositories. Inject paths, environment, clock and process runners where needed.
 
-| Area | Required coverage |
-| --- | --- |
-| Configuration | Missing/invalid/corrupt files, defaults, schema migration, duplicate IDs, unknown types, boolean normalization, concurrent edits, atomic saves, local overrides, no secret serialization |
-| Source forms | Every type, multiple instances, required fields, multiline queries, enable/disable, edit/delete, unsaved state, restart persistence |
-| Authorization | Missing consent, missing destination, disabled/unauthorized source, mixed permissions, unknown boundary, public vs private destination, denied scope |
-| MCP inventory | Synthetic JSON/TOML fixtures, malformed config, absent files, disabled servers, no credential output, no process execution, Windows/macOS/Linux paths |
-| API | Valid and invalid Host/Origin/token, unauthenticated reads/writes, unsupported routes/methods, oversized body, malformed JSON, escaping, traversal and injection attempts |
-| CLI | Menu, help, doctor, status, prompt, validate, EOF/noninteractive behavior, invalid arguments, missing dependencies, port conflicts, clean shutdown |
-| Browser | Wizard, source CRUD, refresh, validation, copy prompt, keyboard accessibility, responsive widths, error handling, reload and restart persistence |
-| Records | Valid/invalid schemas, filename and kind mismatch, duplicate IDs, dangling relationships, missing evidence, malformed files, restricted classifications, large record sets |
-| Adapter contracts | Pagination, retries, rate limits, incomplete history, auth errors, duplicate objects, checkpoint recovery, cancellation, edits/deletes, deterministic IDs |
-| Git | Temporary synthetic repo, author aliases, merge/cherry-pick, shallow history, dirty tree preservation, no auto-push, ignored local files |
-| Runs | Dry-run, pause/cancel/retry, worker failure, crash recovery, atomic merge, partial completion, redacted logs, no fake success |
+| Area              | Required coverage                                                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Configuration     | Missing/invalid/corrupt files, defaults, schema migration, duplicate IDs, unknown types, boolean normalization, concurrent edits, atomic saves, local overrides, no secret serialization |
+| Source forms      | Every type, multiple instances, required fields, multiline queries, enable/disable, edit/delete, unsaved state, restart persistence                                                      |
+| Authorization     | Missing consent, missing destination, disabled/unauthorized source, mixed permissions, unknown boundary, public vs private destination, denied scope                                     |
+| MCP inventory     | Synthetic JSON/TOML fixtures, malformed config, absent files, disabled servers, no credential output, no process execution, Windows/macOS/Linux paths                                    |
+| API               | Valid and invalid Host/Origin/token, unauthenticated reads/writes, unsupported routes/methods, oversized body, malformed JSON, escaping, traversal and injection attempts                |
+| CLI               | Menu, help, doctor, status, prompt, validate, EOF/noninteractive behavior, invalid arguments, missing dependencies, port conflicts, clean shutdown                                       |
+| Browser           | Wizard, source CRUD, refresh, validation, copy prompt, keyboard accessibility, responsive widths, error handling, reload and restart persistence                                         |
+| Records           | Valid/invalid schemas, filename and kind mismatch, duplicate IDs, dangling relationships, missing evidence, malformed files, restricted classifications, large record sets               |
+| Adapter contracts | Pagination, retries, rate limits, incomplete history, auth errors, duplicate objects, checkpoint recovery, cancellation, edits/deletes, deterministic IDs                                |
+| Git               | Temporary synthetic repo, author aliases, merge/cherry-pick, shallow history, dirty tree preservation, no auto-push, ignored local files                                                 |
+| Runs              | Dry-run, pause/cancel/retry, worker failure, crash recovery, atomic merge, partial completion, redacted logs, no fake success                                                            |
 
 Use unit tests for domain behavior, integration tests for local API and persistence, and end-to-end tests for actual UI workflows. Use the built-in node:test and node:assert/strict consistently; run npm test. Use temporary directories and ephemeral ports. Mock external connectors and subprocesses except where testing a controlled synthetic executable/repo. Tests must not require network, real credentials or real data. Add optional manually authorized integration tests separately, disabled by default. Include accessibility and visual checks at desktop/mobile sizes; do not claim visual verification if browser automation is unavailable.
 

@@ -1,66 +1,311 @@
-'use strict';
-const token=document.querySelector('meta[name=studio-token]').content;
-const $=s=>document.querySelector(s);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const list=v=>Array.isArray(v)?v.join('\n'):String(v??'');
-const lines=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
-let state, section='Overview', dirty=false;
-const sections=['Overview','Identity','Device & permissions','Sources','Connections','Collection','Knowledge','Validation'];
-const types={'azure-devops':'Azure DevOps','git':'Git repositories','documents':'Documents & presentations','public-profile':'Public profiles','jira':'Jira','notion':'Notion','drive':'Google Drive','sharepoint':'SharePoint','email':'Email','chat':'Teams / Slack','calendar':'Calendar','ci-cd':'CI/CD','metrics':'Metrics','other':'Other'};
-async function api(path,body){const r=await fetch(path,{method:body===undefined?'GET':'POST',headers:{'X-Studio-Token':token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
-function message(t,ok=true){$('#message').textContent=t;$('#message').className=t?(ok?'success':'warning'):''}
-function heading(title,desc){return '<div class="eyebrow">Knowledge workspace</div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p>'}
-function field(name,label,value='',type='text'){return '<label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'"></label>'}
-function area(name,label,value=''){return '<label>'+esc(label)+'<textarea name="'+esc(name)+'">'+esc(value)+'</textarea></label>'}
-function check(name,label,value){return '<label><input type="checkbox" name="'+esc(name)+'" '+(value?'checked':'')+'>'+esc(label)+'</label>'}
-function select(name,label,options,value){return '<label>'+esc(label)+'<select name="'+name+'">'+Object.entries(options).map(([k,v])=>'<option value="'+esc(k)+'" '+(k===value?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'}
-function saveButton(){return '<button type="submit">Save changes</button>'}
-function values(form){return Object.fromEntries(new FormData(form))}
-function go(s){if(dirty&&!confirm('Discard unsaved form changes?'))return;dirty=false;section=s;message('');render()}
-async function reload(){if(dirty&&!confirm('Discard unsaved form changes?'))return;try{state=await api('/api/state');dirty=false;render();message('')}catch(e){message(e.message,false)}}
-async function persist(p,c){await api('/api/save',{profile:p,config:c});dirty=false;state=await api('/api/state');render();message('Saved on this device. Nothing was pushed.')}
-function bindForm(id,fn){const f=$(id);f.addEventListener('input',()=>dirty=true);f.addEventListener('submit',async e=>{e.preventDefault();try{await fn(values(f),f)}catch(e){message(e.message,false)}})}
-function render(){
- if(!state)return;
- const p=state.profile,c=state.config, inv=state.inventory,v=$('#view');
- $('#section').textContent=section;
- $('#nav').innerHTML=sections.map((s,i)=>'<button data-section="'+esc(s)+'" class="'+(s===section?'active':'')+'">'+['◫','◎','◈','▤','⌘','▷','◇','✓'][i]+' &nbsp;'+esc(s)+'</button>').join('');
- document.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>go(b.dataset.section));
- if(section==='Overview'){
- v.innerHTML=heading('Your professional history, connected.','Build a durable record of what you have done, with evidence and provenance.')+'<div class="grid">'+[['Knowledge records',state.records.length],['Configured sources',c.sources.length],['Enabled sources',c.sources.filter(s=>s.enabled).length],['MCP configurations',inv.servers.length]].map(([a,b])=>'<div class="card"><div class="muted">'+a+'</div><div class="metric">'+b+'</div></div>').join('')+'</div><div class="card"><h2>Getting started</h2>'+[['Identity','Confirm the subject and identity aliases'],['Device & permissions','Set the trust boundary and approved destination'],['Sources','Add repositories, queries, presentations and more'],['Connections','Inspect available tools and MCP configurations'],['Collection','Generate the agent handoff']].map(([s,d])=>'<div class="row"><p><b>'+s+'</b><br>'+d+'</p><button class="secondary" data-go="'+s+'">Open →</button></div><hr>').join('')+'</div><div class="card"><h2>Readiness</h2>'+blockers()+'</div>';
- v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
- }
- if(section==='Identity'){
- v.innerHTML=heading('Who are we building for?','Identity matching is essential for accurate attribution across systems.')+'<form id="identity" class="card"><div class="fields">'+field('display_name','Full name',p.display_name)+field('subject_id','Stable subject ID',p.subject_id)+field('timezone','Timezone',p.timezone||'Asia/Kolkata')+'</div>'+area('identity_aliases','Verified author emails, usernames and aliases (one per line)',list(p.identity_aliases))+area('career_notes','Career history / context (optional, local only)',p.career_notes)+check('consent_confirmed','The subject has consented to this collection',p.consent_confirmed)+saveButton()+'</form>';
- bindForm('#identity',async x=>persist({...p,...x,identity_aliases:lines(x.identity_aliases),consent_confirmed:x.consent_confirmed==='on'},c));
- }
- if(section==='Device & permissions'){
- v.innerHTML=heading('Device and trust boundary','Each machine keeps its own configuration. Access does not grant export permission.')+'<form id="device" class="card">'+field('device_alias','Device alias',c.device_alias)+select('boundary','Device boundary',{unconfigured:'Select boundary',office:'Office / managed',personal:'Personal',other:'Other approved environment'},c.boundary)+field('destination','Approved storage destination (not a credential)',c.destination)+area('authorization_notes','Authorization and scope notes',c.authorization_notes)+field('start_date','Earliest collection date (optional)',c.start_date,'date')+check('destination_approved','Destination and data transfer have been explicitly approved',c.destination_approved)+'<div class="warning">Keep employer-confidential data inside approved systems. Do not place credentials or tokens in these forms. Automatic pushing is disabled.</div>'+saveButton()+'</form>';
- bindForm('#device',async x=>persist(p,{...c,...x,destination_approved:x.destination_approved==='on',start_date:x.start_date||null}));
- }
- if(section==='Sources'){
- v.innerHTML=heading('Source library','Configure multiple instances of any source. Nothing is fetched automatically.')+'<div class="card row"><div><b>Add a source</b><p>Choose the type and configure its scope.</p></div><div><select id="type">'+Object.entries(types).map(([k,t])=>'<option value="'+k+'">'+t+'</option>').join('')+'</select><button id="add">+ Add source</button></div></div><div id="sources">'+(c.sources.length?c.sources.map((s,i)=>source(s,i)).join(''):'<div class="card"><h2>No sources yet</h2><p>Add your first source above.</p></div>')+'</div>';
- $('#add').onclick=async()=>{if(dirty&&!confirm('Discard unsaved source edits?'))return;try{const t=$('#type').value;await persist(p,{...c,sources:[...c.sources,{id:t+'-'+crypto.randomUUID(),type:t,enabled:false,authorized:false,label:types[t]}]})}catch(e){message(e.message,false)}};
- c.sources.forEach((s,i)=>{bindForm('#source-'+i,async x=>{const next={...s,...x,enabled:x.enabled==='on',authorized:x.authorized==='on',allow_fetch:x.allow_fetch==='on',include_pull_requests:x.include_pull_requests==='on',allow_attachment_contents:x.allow_attachment_contents==='on'};for(const k of ['repositories','identity_aliases','allowed_refs','projects','saved_query_ids','paths','urls'])if(k in x)next[k]=lines(x[k]);if('wiql' in x)next.wiql=x.wiql.trim()?[x.wiql.trim()]:[];if(s.type==='azure-devops')next.include=['fields','revisions','comments','relations','attachment_metadata'];await persist(p,{...c,sources:c.sources.map((old,j)=>j===i?next:old)})});$('#delete-'+i).onclick=async()=>{if(confirm('Remove this configuration? Existing knowledge is not deleted.'))try{await persist(p,{...c,sources:c.sources.filter((_,j)=>j!==i)})}catch(e){message(e.message,false)}}});
- }
- if(section==='Connections'){
- v.innerHTML=heading('Connections & capabilities','Discovered locally without launching servers, reading credentials into the UI or testing remote access.')+'<div class="card"><h2>Installed tools</h2><div class="grid">'+Object.entries(inv.tools).map(([k,b])=>'<div><b>'+esc(k)+'</b><br><span class="pill">'+(b?'Installed':'Not detected')+'</span></div>').join('')+'</div></div><div class="card"><h2>MCP server inventory</h2>'+(!inv.servers.length?'<p>No configurations detected in supported locations. Custom configs, hosted MCPs and live agent tools may not be visible here.</p>':'<table><thead><tr><th>Server</th><th>Client</th><th>Transport</th><th>Status</th></tr></thead><tbody>'+inv.servers.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+esc(s.client+' / '+s.scope)+'</td><td>'+esc(s.transport)+'</td><td>'+esc(s.status)+'</td></tr>').join('')+'</tbody></table>')+inv.errors.map(e=>'<p>'+esc(e)+'</p>').join('')+'</div><div class="card"><h2>Agent handoff</h2><p>Use your authorized agent session to enumerate actual MCP tools, check permissions, authenticate and report connection failures. This workspace does not start arbitrary MCP commands.</p></div>';
- }
- if(section==='Collection'){
- v.innerHTML=heading('Collection control','Prepare the next agent run. The agent performs ingestion and writes evidence; Studio does not fabricate progress.')+'<div class="card"><h2>Preflight</h2>'+blockers()+'</div><div class="card"><h2>Run mode</h2><select id="mode"><option value="backfill">Full historical backfill</option><option value="incremental">Incremental collection</option><option value="resume interrupted run">Resume interrupted run</option><option value="enrichment">Enrichment</option></select><p>Generate a prompt for your authorized Claude Code, Codex or other agent. It will read the device-local configuration and repository playbooks.</p><button id="generate" '+(state.errors.length?'disabled':'')+'>Generate agent handoff</button><div id="handoff"></div></div><div class="card"><h2>Run status</h2><p>No live agent process is attached. Review agent-generated coverage reports under the approved local workspace. Refresh to see new approved records.</p></div>';
- $('#generate').onclick=async()=>{try{const d=await api('/api/prompt',{mode:$('#mode').value});$('#handoff').innerHTML='<pre id="prompt"></pre><button class="secondary" id="copy">Copy prompt</button>';$('#prompt').textContent=d.prompt;$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(d.prompt);message('Prompt copied.')}catch(e){message('Clipboard unavailable; select the prompt manually.',false)}}}catch(e){message(e.message,false)}};
- }
- if(section==='Knowledge'){
- v.innerHTML=heading('Knowledge explorer','Browse approved records across evidence, activity, entities and insights.')+'<div class="card"><div class="fields">'+field('search','Search title or summary')+select('kind','Record type',{all:'All types',evidence:'Evidence',activity:'Activity',entity:'Entity',insight:'Insight'},'all')+'</div><div id="records"></div></div>';
- const show=()=>{const q=v.querySelector('[name=search]').value.toLowerCase(),k=v.querySelector('[name=kind]').value;const items=state.records.filter(r=>(k==='all'||k===r.kind)&&String(r.title+' '+r.summary).toLowerCase().includes(q));$('#records').innerHTML=items.length?items.map(r=>'<article><hr><span class="pill">'+esc(r.kind)+'</span><h2>'+esc(r.title)+'</h2><p>'+esc(r.summary)+'</p><small>'+esc(r.id)+' · '+esc((r.relations||[]).length)+' relationships</small></article>').join(''):'<p>No matching approved records.</p>'};v.querySelector('[name=search]').oninput=show;v.querySelector('[name=kind]').onchange=show;show();
- }
- if(section==='Validation'){
- v.innerHTML=heading('Review and validation','Check the structure of shared records before a human reviews the changes.')+'<div class="card"><h2>Schema validation</h2><p>Requires installed Node.js dependencies. Structural validation is not an approval or security scan.</p><button id="validate">Run validator</button><pre id="result">Not run.</pre></div><div class="card"><h2>Publication checklist</h2><p>Review the source and subject permissions, destination, employer restrictions, secrets, personal data, and staged Git diff. Obtain the relevant human approvals before committing or pushing. This interface cannot grant those approvals.</p></div>';
- $('#validate').onclick=async()=>{try{$('#result').textContent='Running…';const d=await api('/api/validate');$('#result').textContent=d.output|| (d.ok?'Passed':'Failed')}catch(e){$('#result').textContent=e.message}};
- }
+import { renderCollection, stopCollection } from "./collection.js";
+import { renderInsights, stopInsights } from "./insights.js";
+import { bindDrawer, renderKnowledge, stopKnowledge } from "./knowledge.js";
+import { renderSources } from "./sources.js";
+import {
+  $,
+  api,
+  area,
+  bindForm,
+  check,
+  confirmDiscard,
+  ctx,
+  errorBlock,
+  esc,
+  field,
+  heading,
+  lines,
+  list,
+  message,
+  pill,
+  saveButton,
+  select,
+} from "./util.js";
+import { enterWizard, onboardingSteps, renderWizard } from "./wizard.js";
+
+const SECTIONS = [
+  "Overview",
+  "Setup wizard",
+  "Identity",
+  "Device & permissions",
+  "Sources",
+  "Connections",
+  "Collection",
+  "Knowledge",
+  "Insights",
+  "Validation",
+];
+
+let section = "Overview";
+
+/* Navigation */
+
+function renderNav() {
+  const issues = ctx.state.errors.length;
+  $("#nav").innerHTML = SECTIONS.map((name) => {
+    const current = name === section ? ' aria-current="page"' : "";
+    const badge =
+      name === "Overview" && issues
+        ? `<span class="nav-count" aria-label="${issues} open items">${issues}</span>`
+        : "";
+    return `<button type="button" class="nav-link" data-section="${esc(name)}"${current}><span>${esc(name)}</span>${badge}</button>`;
+  }).join("");
 }
-function blockers(){return state.errors.length?'<div class="warning">'+state.errors.map(e=>'<div>• '+esc(e)+'</div>').join('')+'</div>':'<div class="success">Configuration preflight passed. The agent must still verify authorization and connectivity.</div>'}
-function source(s,i){let extra='';if(s.type==='git')extra=area('repositories','Repository URLs or explicit local paths (one per line)',list(s.repositories))+area('identity_aliases','Additional verified author aliases',list(s.identity_aliases))+area('allowed_refs','Allowed refs (one per line)',list(s.allowed_refs))+check('allow_fetch','Allow authorized history fetch',s.allow_fetch)+check('include_pull_requests','Include pull requests and reviews',s.include_pull_requests!==false);else if(s.type==='azure-devops')extra=field('organization','Organization URL / name',s.organization)+area('projects','Projects (one per line)',list(s.projects))+area('saved_query_ids','Saved query IDs (one per line)',list(s.saved_query_ids))+area('wiql','WIQL query (optional if saved query IDs supplied)',list(s.wiql))+area('identity_aliases','Verified Azure identity aliases',list(s.identity_aliases))+check('allow_attachment_contents','Attachment contents explicitly authorized',s.allow_attachment_contents);else if(s.type==='documents')extra=area('paths','Explicit file / directory paths (one per line)',list(s.paths))+ '<p>Includes resume, presentations, speaker notes, technical documents and other approved formats.</p>';else if(s.type==='public-profile')extra=area('urls','Approved URLs (one per line)',list(s.urls));else extra=area('scope','Explicit source identifiers, locations and allowed scope',s.scope);return '<form class="card" id="source-'+i+'"><div class="row"><h2>'+esc(types[s.type])+'</h2><span class="pill">'+(s.enabled?'Enabled':'Disabled')+'</span></div>'+field('label','Display label',s.label||types[s.type])+extra+area('authorization_notes','Source-specific authorization notes',s.authorization_notes)+check('authorized','Collection from this scope has been explicitly authorized',s.authorized)+check('enabled','Enable for agent runs',s.enabled)+'<div class="row">'+saveButton()+'<button type="button" class="danger" id="delete-'+i+'">Remove source</button></div></form>'}
-$('#refresh').onclick=reload;
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-reload();
+
+function leaveSection() {
+  stopCollection();
+  stopKnowledge();
+  stopInsights();
+}
+
+async function go(name) {
+  closeNavMenu();
+  if (name === section) return;
+  if (!(await confirmDiscard())) return;
+  leaveSection();
+  ctx.dirty = false;
+  section = name;
+  if (name === "Setup wizard") enterWizard();
+  message("");
+  render();
+  $("#page-title")?.focus();
+}
+
+function closeNavMenu() {
+  $("#nav").classList.remove("open");
+  $("#nav-toggle").setAttribute("aria-expanded", "false");
+}
+
+/* State loading and saving */
+
+async function load({ announce = false } = {}) {
+  try {
+    ctx.state = await api("/api/state");
+    ctx.dirty = false;
+    render();
+    if (announce) message("Reloaded the latest saved state.");
+  } catch (error) {
+    $("#view").setAttribute("aria-busy", "false");
+    if (!ctx.state) {
+      $("#view").innerHTML = errorBlock(error.message);
+      $("#retry").addEventListener("click", () => load());
+    }
+    message(error.message, { ok: false });
+  }
+}
+
+async function reload() {
+  if (!(await confirmDiscard())) return;
+  message("");
+  await load({ announce: true });
+}
+
+/** Save then refresh state (and revision) without re-rendering. */
+async function saveDraft(profile, config) {
+  await api("/api/save", { profile, config, revision: ctx.state.revision });
+  ctx.state = await api("/api/state");
+  ctx.dirty = false;
+}
+
+async function persist(profile, config) {
+  await saveDraft(profile, config);
+  render();
+  message("Saved on this device. Nothing was pushed.");
+}
+
+/* Section renderers */
+
+function renderOverview() {
+  const { config, inventory, records } = ctx.state;
+  const steps = onboardingSteps();
+  const finished = steps.filter((s) => s.done).length;
+  const percent = Math.round((finished / steps.length) * 100);
+  const stats = [
+    ["Knowledge records", records.length],
+    ["Configured sources", config.sources.length],
+    ["Enabled sources", config.sources.filter((s) => s.enabled).length],
+    ["MCP configurations", inventory.servers.length],
+  ]
+    .map(
+      ([label, value]) =>
+        `<div class="stat"><p class="muted">${esc(label)}</p><p class="stat-value">${esc(value)}</p></div>`,
+    )
+    .join("");
+  const items = steps
+    .map((step, index) => {
+      const mark = step.done ? "&#10003;" : "";
+      const label = step.done ? "Done" : "To do";
+      return `<li><span class="step-mark${step.done ? " done" : ""}" aria-hidden="true">${mark}</span><div class="grow"><strong>${index + 1}. ${esc(step.title)}</strong> <span class="visually-hidden">${label}</span><p class="muted">${esc(step.detail)}</p></div><button type="button" class="btn btn-secondary" data-go="${esc(step.section)}">${step.done ? "Review" : "Open"}<span class="visually-hidden"> ${esc(step.section)}</span></button></li>`;
+    })
+    .join("");
+  const ready = ctx.state.errors.length === 0;
+  const readiness = ready
+    ? '<div class="callout callout-ok">Configuration preflight passed. The agent must still verify authorization and connectivity.</div>'
+    : `<div class="callout"><strong>Resolve before collecting</strong><ul>${ctx.state.errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`;
+  $("#view").innerHTML =
+    heading(
+      "Your professional history, connected.",
+      "Build a durable record of what you have done, with evidence and provenance.",
+    ) +
+    `<section class="stats" aria-label="Workspace summary">${stats}</section>` +
+    `<section class="card" aria-labelledby="setup-title"><div class="row"><h2 id="setup-title">Setup progress</h2><span class="row-tight">${pill(`${finished} of ${steps.length} complete`, finished === steps.length ? "ok" : "")}<button type="button" class="btn btn-primary" data-go="Setup wizard">${finished ? "Continue setup" : "Start setup"}</button></span></div><progress class="progress" max="100" value="${percent}" aria-label="Setup progress">${percent}%</progress><ol class="checklist">${items}</ol></section>` +
+    `<section class="card" aria-labelledby="ready-title"><h2 id="ready-title">Readiness</h2>${readiness}</section>`;
+  $("#view")
+    .querySelectorAll("[data-go]")
+    .forEach((button) => {
+      button.addEventListener("click", () => go(button.dataset.go));
+    });
+}
+
+function renderIdentity() {
+  const { profile: p, config: c } = ctx.state;
+  $("#view").innerHTML =
+    heading(
+      "Who are we building for?",
+      "Identity matching is essential for accurate attribution across systems.",
+    ) +
+    `<form id="identity" class="card"><div class="fields">${field("display_name", "Full name", p.display_name)}${field("subject_id", "Stable subject ID", p.subject_id)}${field("timezone", "Timezone", p.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone)}</div>${area("identity_aliases", "Verified author emails, usernames and aliases (one per line)", list(p.identity_aliases))}${area("career_notes", "Career history / context (optional, local only)", p.career_notes)}${check("consent_confirmed", "The subject has consented to this collection", p.consent_confirmed)}<div class="actions">${saveButton()}</div></form>`;
+  bindForm("#identity", (x) =>
+    persist(
+      {
+        ...p,
+        ...x,
+        identity_aliases: lines(x.identity_aliases),
+        consent_confirmed: x.consent_confirmed === "on",
+      },
+      c,
+    ),
+  );
+}
+
+function renderDevice() {
+  const { profile: p, config: c } = ctx.state;
+  const boundaries = {
+    unconfigured: "Select boundary",
+    office: "Office / managed",
+    personal: "Personal",
+    other: "Other approved environment",
+  };
+  $("#view").innerHTML =
+    heading(
+      "Device and trust boundary",
+      "Each machine keeps its own configuration. Access does not grant export permission.",
+    ) +
+    `<form id="device" class="card">${field("device_alias", "Device alias", c.device_alias)}${select("boundary", "Device boundary", boundaries, c.boundary)}${field("destination", "Approved storage destination (not a credential)", c.destination)}${area("authorization_notes", "Authorization and scope notes", c.authorization_notes)}${field("start_date", "Earliest collection date (optional)", c.start_date, { type: "date" })}${check("destination_approved", "Destination and data transfer have been explicitly approved", c.destination_approved)}<div class="callout">Keep employer-confidential data inside approved systems. Do not place credentials or tokens in these forms. Automatic pushing is disabled.</div><div class="actions">${saveButton()}</div></form>`;
+  bindForm("#device", (x) =>
+    persist(p, {
+      ...c,
+      ...x,
+      destination_approved: x.destination_approved === "on",
+      start_date: x.start_date || null,
+    }),
+  );
+}
+
+function renderConnections() {
+  const { inventory: inv } = ctx.state;
+  const tools = Object.entries(inv.tools)
+    .map(
+      ([name, installed]) =>
+        `<div><strong>${esc(name)}</strong><br>${pill(installed ? "Installed" : "Not detected", installed ? "ok" : "")}</div>`,
+    )
+    .join("");
+  const servers = inv.servers.length
+    ? `<div class="table-wrap"><table><thead><tr><th scope="col">Server</th><th scope="col">Client</th><th scope="col">Transport</th><th scope="col">Status</th></tr></thead><tbody>${inv.servers.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(`${s.client} / ${s.scope}`)}</td><td>${esc(s.transport)}</td><td>${esc(s.status)}</td></tr>`).join("")}</tbody></table></div>`
+    : '<p class="muted">No configurations detected in supported locations. Custom configs, hosted MCPs and live agent tools may not be visible here.</p>';
+  const problems = (inv.errors || [])
+    .map((e) => `<div class="callout">${esc(e)}</div>`)
+    .join("");
+  $("#view").innerHTML =
+    heading(
+      "Connections & capabilities",
+      "Discovered locally without launching servers, reading credentials into the UI or testing remote access.",
+    ) +
+    `<section class="card" aria-labelledby="tools-title"><h2 id="tools-title">Installed tools</h2><div class="tool-grid">${tools}</div></section>` +
+    `<section class="card" aria-labelledby="mcp-title"><h2 id="mcp-title">MCP server inventory</h2>${servers}${problems}</section>` +
+    '<section class="card"><h2>Agent handoff</h2><p>Use your authorized agent session to enumerate actual MCP tools, check permissions, authenticate and report connection failures. This workspace does not start arbitrary MCP commands.</p></section>';
+}
+
+function renderValidation() {
+  $("#view").innerHTML =
+    heading(
+      "Review and validation",
+      "Check the structure of shared records before a human reviews the changes.",
+    ) +
+    '<section class="card" aria-labelledby="val-title"><h2 id="val-title">Schema validation</h2><p class="muted">Requires installed Node.js dependencies. Structural validation is not an approval or security scan.</p><div><button type="button" class="btn btn-primary" id="validate">Run validator</button></div><pre id="result" role="status">Not run.</pre></section>' +
+    '<section class="card"><h2>Publication checklist</h2><p>Review the source and subject permissions, destination, employer restrictions, secrets, personal data, and staged Git diff. Obtain the relevant human approvals before committing or pushing. This interface cannot grant those approvals.</p></section>';
+  $("#validate").addEventListener("click", async () => {
+    const result = $("#result");
+    try {
+      result.textContent = "Running…";
+      const data = await api("/api/validate");
+      result.textContent = data.output || (data.ok ? "Passed" : "Failed");
+    } catch (error) {
+      result.textContent = error.message;
+    }
+  });
+}
+
+const RENDERERS = {
+  Overview: renderOverview,
+  "Setup wizard": renderWizard,
+  Identity: renderIdentity,
+  "Device & permissions": renderDevice,
+  Sources: renderSources,
+  Connections: renderConnections,
+  Collection: renderCollection,
+  Knowledge: renderKnowledge,
+  Insights: renderInsights,
+  Validation: renderValidation,
+};
+
+function render() {
+  if (!ctx.state) return;
+  leaveSection();
+  $("#section").textContent = section;
+  $("#view").setAttribute("aria-busy", "false");
+  renderNav();
+  RENDERERS[section]();
+}
+
+ctx.go = go;
+ctx.refreshState = load;
+ctx.saveDraft = saveDraft;
+ctx.rerender = render;
+
+/* Wiring */
+
+$("#nav").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-section]");
+  if (button) go(button.dataset.section);
+});
+$("#nav").addEventListener("keydown", (event) => {
+  const keys = { ArrowDown: 1, ArrowUp: -1, Home: "first", End: "last" };
+  if (!(event.key in keys)) return;
+  const links = [...document.querySelectorAll(".nav-link")];
+  const at = links.indexOf(document.activeElement);
+  if (at < 0) return;
+  const step = keys[event.key];
+  const next =
+    step === "first"
+      ? 0
+      : step === "last"
+        ? links.length - 1
+        : (at + step + links.length) % links.length;
+  event.preventDefault();
+  links[next].focus();
+});
+$("#nav-toggle").addEventListener("click", () => {
+  const open = $("#nav").classList.toggle("open");
+  $("#nav-toggle").setAttribute("aria-expanded", String(open));
+});
+$("#refresh").addEventListener("click", reload);
+window.addEventListener("beforeunload", (event) => {
+  if (ctx.dirty) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+bindDrawer();
+
+load();

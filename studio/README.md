@@ -26,11 +26,25 @@ It does not return command arguments, URLs, environment values or credentials,
 launch MCP servers or claim authentication. Hosted MCPs, custom configurations
 and live tool inventories must be discovered by the agent itself.
 
-Collection controls generate a copyable agent prompt, not a running agent
-process. Paste it into an authorized agent session in the repository. Refresh
-the Studio to browse approved JSON records. Validation runs the existing
-schema validator using Ajv. Run npm install first. No automatic Git push,
-live ingestion stream, attachment viewer or approval signing is implemented.
+The Setup wizard (identity, device, destination, sources, review) saves each
+step to the ignored local files, resumes where you left off, and offers a
+sanitized configuration export/import with preview. Imports never carry
+authorization: sources arrive disabled and the destination must be approved
+again. Secret-like keys and values are stripped on export and import.
+
+Sources show a status badge from /api/sources/status. Types without an
+executable adapter are flagged; a Studio run skips them and they can never make
+a run "complete". Collection can preview a dry-run plan, create a run, and
+approve, pause, resume or cancel it, with per-source counts read from the run
+record (no estimated percentages) and a server-redacted log. The prompt handoff
+remains for sources, enrichment and resumed agent work Studio cannot run; Studio
+cannot see what a handed-off agent does. Knowledge supports search, filters,
+pagination, a record drawer (relations, backrefs, dangling references,
+conflicts, missing evidence, revisions, coverage), per-destination review, and a
+read-only git plan. Insights shows derived, read-only views (timeline,
+skills with evidence counts, a text relationship list, coverage gaps, and
+resume/portfolio/interview markdown with copy and download). Nothing is committed or pushed. Validation runs the
+existing schema validator using Ajv. Run npm install first.
 The server binds to loopback, validates host and POST origin, and requires a
 session token on API requests. It is a single-user local tool, not intended
 for network deployment. Do not use it on an untrusted shared workstation.

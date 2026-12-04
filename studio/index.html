@@ -1,1 +1,56 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="studio-token" content="__SESSION_TOKEN__"><title>Knowledge Studio</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head><body><aside><div class="brand"><b>◈</b><div>Knowledge Studio<small>PERSONAL INTELLIGENCE</small></div></div><nav id="nav"></nav><footer>● Local workspace<br><small>No external requests</small></footer></aside><main><header><span>WORKSPACE / <b id="section"></b></span><button id="refresh" class="secondary">↻ Refresh</button></header><div id="message" role="status"></div><div id="view"></div></main></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="studio-token" content="__SESSION_TOKEN__">
+    <title>Knowledge Studio</title>
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#view">Skip to content</a>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">K</span>
+          <div>
+            <p class="brand-name">Knowledge Studio</p>
+            <p class="brand-note">Local workspace</p>
+          </div>
+        </div>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+        <nav id="nav" class="nav" aria-label="Studio sections"></nav>
+        <p class="sidebar-foot">Saved on this device only. Nothing is pushed automatically.</p>
+      </aside>
+      <div class="content">
+        <header class="topbar">
+          <p class="crumb"><span class="crumb-root">Studio</span><span aria-hidden="true">/</span><span id="section">Overview</span></p>
+          <button type="button" class="btn btn-secondary" id="refresh">Refresh</button>
+        </header>
+        <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+        <main id="view" class="view" tabindex="-1" aria-busy="true">
+          <p class="loading">Loading workspace&hellip;</p>
+        </main>
+      </div>
+    </div>
+    <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <h2 id="drawer-title">Record</h2>
+        <button type="button" class="btn btn-secondary" id="drawer-close">Close<span class="visually-hidden"> record details</span></button>
+      </div>
+      <div id="drawer-body" class="drawer-body"></div>
+    </dialog>
+    <dialog id="confirm" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+      <form method="dialog">
+        <h2 id="confirm-title">Confirm</h2>
+        <p id="confirm-body"></p>
+        <div class="actions">
+          <button type="submit" value="cancel" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+          <button type="submit" value="ok" class="btn btn-primary" id="confirm-ok">Continue</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
